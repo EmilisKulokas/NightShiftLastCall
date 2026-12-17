@@ -10,11 +10,15 @@ public class CustomerSpawner : MonoBehaviour
     public Transform checkoutPoint;
     public Transform exitPoint;
 
+    public Transform[] shoppingPoints;
+
     public CheckoutScanner checkoutScanner;
     public DialogueManager dialogueManager;
 
     public int customerCount = 3;
     public float timeBetweenCustomers = 3f;
+
+    private CustomerOrder currentCustomer;
 
     private string[] possibleProducts =
     {
@@ -24,11 +28,16 @@ public class CustomerSpawner : MonoBehaviour
 
     private IEnumerator Start()
     {
+        if (customerPrefab == null || spawnPoint == null)
+        {
+            Debug.LogError("CustomerSpawner is missing references!");
+            yield break;
+        }
+
         for (int i = 0; i < customerCount; i++)
         {
             SpawnCustomer();
 
-            // Laukiame kol dabartinis klientas iseis
             yield return new WaitUntil(
                 () => currentCustomer == null
             );
@@ -44,29 +53,17 @@ public class CustomerSpawner : MonoBehaviour
         Debug.Log("All customers served!");
     }
 
-    private CustomerOrder currentCustomer;
-
-    void SpawnCustomer()
+    private void SpawnCustomer()
     {
-        if (customerPrefab == null || spawnPoint == null)
-        {
-            Debug.LogError("Missing customer prefab or spawn point!");
-            return;
-        }
-
         currentCustomer = Instantiate(
             customerPrefab,
             spawnPoint.position,
             spawnPoint.rotation
         );
 
-        // Atsitiktinis uzsakymas
         int index = Random.Range(0, possibleProducts.Length);
 
-        currentCustomer.requestedProduct =
-            possibleProducts[index];
-
-        // Priskiriame reikiamus objektus
+        currentCustomer.requestedProduct = possibleProducts[index];
         currentCustomer.checkoutScanner = checkoutScanner;
         currentCustomer.dialogueManager = dialogueManager;
         currentCustomer.exitPoint = exitPoint;
@@ -75,7 +72,16 @@ public class CustomerSpawner : MonoBehaviour
             currentCustomer.GetComponent<CustomerMovement>();
 
         if (movement != null)
+        {
             movement.checkoutPoint = checkoutPoint;
+
+            if (shoppingPoints != null && shoppingPoints.Length > 0)
+            {
+                int pointIndex = Random.Range(0, shoppingPoints.Length);
+
+                movement.shoppingPoint = shoppingPoints[pointIndex];
+            }
+        }
 
         Debug.Log(
             "New customer spawned! Order: " +
