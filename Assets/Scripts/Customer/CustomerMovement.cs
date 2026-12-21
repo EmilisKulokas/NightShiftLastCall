@@ -12,10 +12,12 @@ public class CustomerMovement : MonoBehaviour
     public float maxShoppingTime = 4f;
 
     private NavMeshAgent agent;
+    private Animator animator;
 
     private IEnumerator Start()
     {
         agent = GetComponent<NavMeshAgent>();
+        animator = GetComponentInChildren<Animator>();
 
         if (agent == null || !agent.isOnNavMesh)
         {
@@ -23,23 +25,37 @@ public class CustomerMovement : MonoBehaviour
             yield break;
         }
 
-        // 1. Pirmiausia einame prie lentynos
+        // 1. Einame prie lentynos
         if (shoppingPoint != null)
         {
             yield return MoveTo(shoppingPoint.position);
 
-            // 2. Apsipirkimo imitacija
+            // Sustabdome NPC
+            agent.isStopped = true;
+            agent.velocity = Vector3.zero;
+
+            // Palaukiame, kad isijungtu Idle
+            yield return new WaitForSeconds(0.2f);
+
+            // 2. Atliekame Pick animacija
+            if (animator != null)
+            {
+                animator.SetTrigger("DoPick");
+                Debug.Log("Customer is picking a product!");
+            }
+
+            // 3. Klientas dar apziuri lentyna
             float waitTime = Random.Range(
                 minShoppingTime,
                 maxShoppingTime
             );
 
-            Debug.Log("Customer is shopping...");
-
             yield return new WaitForSeconds(waitTime);
+
+            agent.isStopped = false;
         }
 
-        // 3. Einame prie kasos
+        // 4. Einame prie kasos
         if (checkoutPoint != null)
         {
             yield return MoveTo(checkoutPoint.position);
@@ -52,7 +68,7 @@ public class CustomerMovement : MonoBehaviour
 
         Debug.Log("Customer arrived at checkout!");
 
-        // CustomerOrder atpazins, kad NPC jau prie kasos
+        // CustomerOrder atpazista atvykima
         enabled = false;
     }
 
@@ -60,7 +76,7 @@ public class CustomerMovement : MonoBehaviour
     {
         if (!agent.SetDestination(destination))
         {
-            Debug.LogWarning("Could not set customer destination!");
+            Debug.LogWarning("Could not set destination!");
             yield break;
         }
 
@@ -71,13 +87,15 @@ public class CustomerMovement : MonoBehaviour
         {
             if (!agent.pathPending)
             {
-                if (agent.pathStatus == NavMeshPathStatus.PathInvalid)
+                if (agent.pathStatus ==
+                    NavMeshPathStatus.PathInvalid)
                 {
                     Debug.LogWarning("Invalid customer path!");
                     yield break;
                 }
 
-                if (agent.remainingDistance <= agent.stoppingDistance)
+                if (agent.remainingDistance <=
+                    agent.stoppingDistance)
                 {
                     yield break;
                 }
